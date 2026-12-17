@@ -1,0 +1,103 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CropProof · Журнал партий</title>
+<style>
+*{box-sizing:border-box}
+body{max-width:920px;margin:24px auto;padding:0 16px;color:#242c27;font:15px/1.45 Arial,sans-serif}
+header,.row,.summary,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{border-bottom:2px solid #40734d;padding-bottom:8px;color:#2d623b}
+header b{font-size:25px}
+.push{margin-left:auto}
+h1{font-size:21px;margin:0}h2{font-size:17px;margin:0}
+small,label,.muted{color:#536257;font-size:14px}
+button,input{font:inherit;font-size:14px;border:1px solid #aeb8af;background:#f7f8f6;padding:8px 12px;border-radius:4px;color:inherit;max-width:100%}
+button{cursor:pointer}button:hover{background:#e5eee4}button:disabled{opacity:.55;cursor:default}
+.primary{color:white;background:#386946;border-color:#386946}.primary:hover{background:#285335}
+.hero{margin:18px 0}.summary{gap:12px 24px}.summary strong{margin-left:6px}.summary span{color:#536257}
+.ring{display:inline-block;width:19px;height:19px;border-radius:50%;vertical-align:middle;margin-right:6px}
+.notice{padding:10px 12px;margin:14px 0 20px;background:#eef5ec;border-left:3px solid #4d8258;color:#255331}
+.notice div{flex:1;min-width:220px}.notice button,.plain{padding:3px;background:none;border:none;text-decoration:underline;color:#315d3b}
+.bad{background:#fff0e4;color:#9c3815;border-color:#bb4b23}
+input{background:white}.panel input{width:205px}
+table{width:100%;margin-top:8px;border-collapse:collapse;text-align:left;table-layout:fixed}
+td,th{border:1px solid #c9d1c9;padding:8px 12px;overflow-wrap:anywhere}
+th{background:#eef1ed;font-weight:600}th:nth-child(2){width:28%}th:nth-child(4){width:14%}
+tbody tr{cursor:pointer}tbody tr:hover{background:#f6faf3}.sel{background:#e6f1e4;box-shadow:inset 3px 0 #347744}
+.pill{color:#256039}.pill.bad,.danger,#err{color:#9d3214}
+aside{margin:16px 0;padding:14px;border:1px solid #c9d1c9}
+aside h2{margin-top:3px;overflow-wrap:anywhere}p{margin:6px 0 10px}
+code{display:block;font:14px/1.45 monospace;overflow-wrap:anywhere;margin:2px 0 10px;padding:4px;background:#f5f6f5}
+footer{padding-bottom:24px}details{margin-top:14px}summary{cursor:pointer}
+dialog{border:1px solid #aeb8af;border-radius:5px;width:min(380px,94vw);color:inherit;padding:20px}
+dialog::backdrop{background:#17291f55}label{display:block;margin:10px 0}label input{display:block;width:100%;font-size:16px;color:#202720}
+@media(max-width:650px){
+body{margin:12px auto;padding:0 10px;font-size:14px}header b{font-size:22px}header small{font-size:12px}
+h1{width:100%;font-size:19px}.hero .push,footer .push{margin:0}.hero button{flex:1;padding:9px 3px}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px}.ring{width:13px;height:13px}
+.date{display:none}td,th{padding:10px 4px;font-size:13px}th:first-child{width:19%}th:nth-child(2){width:30%}th:nth-child(4){width:17%}
+.panel input{width:44%;padding:7px}.panel h2{font-size:16px}.notice{gap:4px;margin:10px 0}
+code{font-size:13px}aside{padding:10px}.notice div{flex-basis:100%}
+}
+</style>
+<header><b>CropProof</b><small class="push">Курсовой проект · Вариант 22</small></header>
+<main><div class="row hero"><h1>Проверка партий продукции</h1><button id="check" class="push">Сверить цепочку</button><button class="primary" id="plus">Добавить партию</button></div>
+<div class="summary"><div><span>Партий</span><strong id="count">8</strong></div><div><span>Масса</span><strong id="mass">6 001 кг</strong></div><div><span>Совпадения</span><strong id="ok">—</strong></div><div><div class="ring" id="ring"></div><span>Расхождения</span><strong id="bad">—</strong></div></div>
+<div class="notice row" id="note"><div id="msg" role="status">Вычисляем контрольные хеши…</div><button id="demo">Показать расхождение</button></div>
+<section><div class="panel"><div class="row"><h2>Журнал партий</h2><input class="push" id="find" placeholder="Поиск по журналу" aria-label="Поиск по коду или продукту"></div><table><thead><tr><th>Код</th><th>Продукт</th><th class="date">Выпуск</th><th>Кг</th><th>Сверка</th></tr></thead><tbody id="list"></tbody></table><div id="empty" hidden>Записей нет</div></div><aside id="card"></aside></section>
+<footer><div class="row"><button id="export">Скачать CSV</button><button id="reset" class="plain">Вернуть учебные данные</button><small id="save" class="push">Изменения видны только в этом браузере</small></div>
+<details class="muted"><summary>Что проверяет CropProof?</summary><p>Каждый расчёт включает предыдущий вычисленный хеш и поля текущей партии. Для первой строки используются 64 нуля. Изменение массы у шестой партии затрагивает и две последующие. Три расхождения могут возникнуть из-за одной правки.</p><p>Сверка выявляет отличия от сохранённой версии. Происхождение товара проверяют по документам. Удаление последней строки или замена всех эталонов не обнаруживается по оставшейся цепочке.</p></details></footer></main>
+<dialog id="dlg"><form id="form"><h2 id="heading"></h2><label>Код партии<input id="code" required maxlength="14" placeholder="CP-09" pattern="[A-Z0-9\-]{1,14}" title="Заглавные латинские буквы, цифры и дефис"></label><label>Продукт<input id="product" required maxlength="30" placeholder="Соя"></label><label>Дата выпуска<input type="date" id="date" required min="0001-01-01"></label><label>Масса, кг<input id="kg" type="number" required min="1" max="1000000" step="1" inputmode="numeric"></label><p id="err" role="alert"></p><div class="actions"><button type="button" id="cancel">Отмена</button><button class="primary">Сохранить</button></div></form></dialog>
+<script>
+const $=id=>document.getElementById(id),seed=`CP-01;Пшеница;2026-09-01;1200;99138a76edf867f6598bfdaf6e4662e1b6bb6f9301f91c1b263cc4472621c3f0
+CP-02;Ячмень;2026-09-02;850;3633b9bc1f14baa2519eaae59c760d1ecad4bfaffb2dc829f7a6f027e55f2386
+CP-03;Гречиха;2026-09-03;400;3e015011e53b3a7e8c6b84edf562d2bd9b0ba97f0155d2d2235fc4d22146362d
+CP-04;Рапс;2026-09-04;600;064445758841414c5c28df6fc939ade9532b74583e84c6ced1a21f6d94b43b18
+CP-05;Подсолнечник;2026-09-05;1500;de1f98a8c2f7dde0a840e2d6fa2723920085dc27e770dfbbc64e5ea2b76479cd
+CP-06;Овёс;2026-09-06;1;0a33f1713a16579c4622eed2974e8103dc2a7a34ba1eb4664cf747183fa78302
+CP-07;Горох;2026-09-07;950;457cedf07664c0afbb2d8bba8ea48041516bf2bc7201c436b2c796684efc5f88
+CP-08;Кукуруза;2026-09-08;500;39676c41072c019852f7543b0c8f096ff6a04553c96ce78000e4f67f76c2610c
+`.trim().split('\n').map(l=>l.split(';')),key='crop-proof-v22-1',start='0'.repeat(64),fresh=()=>seed.map(r=>r.slice());
+let rows=fresh(),actual=[],idx=0,edit=-1,version=0;
+try{let stored=JSON.parse(localStorage.getItem(key));if(Array.isArray(stored)&&stored.every(r=>Array.isArray(r)&&r.length===5&&r.every(x=>typeof x==='string')))rows=stored}catch{}
+async function sha(s){const bytes=new TextEncoder().encode(s);return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('')}
+async function calc(data){let a=[],h=start;for(const r of data){h=await sha(h+';'+r.slice(0,4).join(';'));a.push(h)}return a}
+const fmt=x=>Number(x).toLocaleString('ru-RU'),ok=i=>actual[i]===rows[i][4],first=()=>rows.findIndex((_,i)=>!ok(i));
+function el(tag,t,c=''){let e=document.createElement(tag);e.className=c;e.textContent=t;return e}
+function btn(t,fn,c){let e=el('button',t,c);e.onclick=fn;return e}
+function select(i){idx=i;draw();$('card').scrollIntoView({behavior:'smooth',block:'nearest'})}
+function draw(){
+ const list=$('list'),card=$('card'),q=$('find').value.trim().toLowerCase();list.replaceChildren();card.replaceChildren();
+ rows.forEach((r,i)=>{if(!r.slice(0,2).join(' ').toLowerCase().includes(q))return;
+ let tr=el('tr','',i===idx?'sel':'');tr.tabIndex=0;tr.onclick=()=>select(i);tr.onkeydown=e=>{if(e.key==='Enter')select(i)};
+ let td=el('td','');td.append(el('span',ok(i)?'Совпало':'Проверить',ok(i)?'pill':'pill bad'));
+ tr.append(el('td',r[0]),el('td',r[1]),el('td',r[2].split('-').reverse().join('.'),'date'),el('td',fmt(r[3])),td);list.append(tr)});
+ $('empty').hidden=!!list.children.length;
+ if(!rows.length){card.append(el('h2','Нет партий'),el('p','Добавьте партию или верните учебный набор.'));return}
+ let r=rows[idx];card.append(el('small','Партия '+r[0]),el('h2',r[1]+' · '+fmt(r[3])+' кг'),el('p','Выпуск '+r[2].split('-').reverse().join('.'),'muted'),el('small','Эталон SHA-256'),el('code',r[4]),el('small','Вычисленный хеш'),el('code',actual[idx],ok(idx)?'':'bad'));
+ const a=el('div','','actions');a.append(btn('Изменить',()=>openForm(idx)),btn('Удалить',()=>{if(confirm('Удалить '+r[0]+'? У последующих партий может измениться хеш.')){rows.splice(idx,1);refresh('Партия удалена. ',true)}},'danger'));card.append(a);
+ if(first()>=0){card.append(el('p','Перед заменой эталонов проверьте все документы и сохраните CSV.','muted'),btn('Принять эталоны',()=>{if(confirm('Заменить эталоны ВСЕХ партий? Прежние значения будут потеряны.')){rows.forEach((r,i)=>r[4]=actual[i]);refresh('Эталоны обновлены. ',true)}}))}
+}
+async function refresh(prefix='',persist=false,focus=false){
+ let v=++version;document.querySelector('main').inert=true;
+ try{const a=await calc(rows);if(v!==version)return;actual=a;
+ if(persist)try{localStorage.setItem(key,JSON.stringify(rows))}catch{$('save').textContent='Хранение недоступно. Скачайте CSV перед закрытием.'}
+ let bad=rows.filter((r,i)=>!ok(i)).length,n=rows.length,j=first();
+ idx=focus&&j>=0?j:Math.max(0,Math.min(idx,n-1));$('find').value='';
+ $('count').textContent=n;$('mass').textContent=fmt(rows.reduce((s,r)=>s+Number(r[3]),0))+' кг';$('ok').textContent=n-bad;$('bad').textContent=bad;
+ $('ring').style.background=n?'conic-gradient(#ffab65 '+(100*bad/n)+'%, #c9ec8a 0)':'#71877c';
+ $('note').classList.toggle('bad',!!bad);
+ $('msg').textContent=prefix+(j>=0?'Первое расхождение в '+rows[j][0]+'. Проверьте отмеченные строки.':n?'Все хеши совпадают с эталонами.':'Журнал пуст.');
+ $('demo').hidden=!!bad||JSON.stringify(rows)!==JSON.stringify(seed);$('plus').disabled=!!bad;
+ draw()}catch(e){$('msg').textContent='Для SHA-256 откройте прототип в современном браузере через HTTPS или локальный файл.'}finally{if(v===version)document.querySelector('main').inert=false}
+}
+function openForm(i){edit=i;let now=new Date(),today=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);$('date').max=today;$('err').textContent='';$('heading').textContent=i<0?'Новая партия':'Изменение партии';let r=rows[i]||['','',today,''];['code','product','date','kg'].forEach((id,j)=>$(id).value=r[j]);$('dlg').showModal()}
+$('cancel').onclick=()=>$('dlg').close();$('plus').onclick=()=>openForm(-1);
+$('form').onsubmit=async e=>{e.preventDefault();let r=['code','product','date','kg'].map(id=>$(id).value.trim());r[3]=String(Number(r[3]));
+ if(!r[1]||r[1].includes(';'))return $('err').textContent='Введите название без точки с запятой.';
+ if(rows.some((x,i)=>i!==edit&&x[0]===r[0]))return $('err').textContent='Этот код уже есть в журнале.';
+ if(edit<0){const h=await sha((actual.at(-1)||start)+';'+r.join(';'));r.push(h);idx=rows.length;rows.push(r)}else{r.push(rows[edit][4]);rows[edit]=r;idx=edit}
+ $('dlg').close();await refresh('Запись сохранена. ',true)};
+$('find').oninput=draw;$('check').onclick=()=>refresh('Проверка завершена. ',false,true);
+$('demo').onclick=()=>{rows[5][3]='2';refresh('Масса овса изменена с 1 до 2 кг. ',true,true)};
+$('reset').onclick=()=>{if(confirm('Вернуть 8 исходных записей? Ваши изменения будут удалены.')){rows=fresh();idx=0;refresh('',true)}};
+$('export').onclick=()=>{let a=el('a','');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(';')).join('\n')],{type:'text/csv;charset=utf-8'}));a.download='batches.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+refresh();
+</script></html>
